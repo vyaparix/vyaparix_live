@@ -15,6 +15,7 @@ const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const RefundPage = lazy(() => import("./pages/RefundPage"));
 const EulaPage = lazy(() => import("./pages/EulaPage"));
+const AllReviewsPage = lazy(() => import("./pages/AllReviewsPage"));
 
 export default function App() {
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/terms" element={<Layout setIsLeadModalOpen={setIsLeadModalOpen}><Suspense fallback={null}><TermsPage /></Suspense></Layout>} />
         <Route path="/refund" element={<Layout setIsLeadModalOpen={setIsLeadModalOpen}><Suspense fallback={null}><RefundPage /></Suspense></Layout>} />
         <Route path="/eula" element={<Layout setIsLeadModalOpen={setIsLeadModalOpen}><Suspense fallback={null}><EulaPage /></Suspense></Layout>} />
+        <Route path="/reviews" element={<Layout setIsLeadModalOpen={setIsLeadModalOpen}><Suspense fallback={null}><AllReviewsPage /></Suspense></Layout>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 

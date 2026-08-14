@@ -10,6 +10,8 @@ export interface LeadDetails {
   amount?: number;
   paymentId?: string;
   orderId?: string;
+  rating?: number;
+  review?: string;
   submittedAt: string;
 }
 
