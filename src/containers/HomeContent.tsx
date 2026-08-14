@@ -3,16 +3,18 @@ import {
   ReceiptText, Boxes, ShoppingCart, Users, Building2, MessageCircle,
   TrendingUp, BellRing, CloudLightning, Printer, BarChart3, Award,
   Store, Stethoscope, ShoppingBag, Laptop, Shirt, Wrench, Utensils, Truck,
-  Phone, Mail, ChevronDown, ChevronUp, Star, Play, ArrowRight, Shield,
-  Zap, Sparkles, Download, Check, X, Menu, FileText, Clock,
+  Phone, Mail, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Star, Play, ArrowRight, Shield,
+  Zap, Sparkles, Download, Check, X, Menu, FileText, Clock, Quote,
   ArrowUpRight, CheckCircle, Heart, LayoutDashboard
 } from "lucide-react";
 import {
   TRUSTED_BUSINESSES, TRUST_STATS, FEATURES_DATA, INDUSTRIES_DATA,
-  FAQS_DATA, TESTIMONIALS_DATA
+  FAQS_DATA
 } from "../data";
 import { LeadDetails } from "../types";
-import LeadModal, { INDIAN_STATES, BUSINESS_TYPES } from "../components/LeadModal";
+import { useReviews } from "../hooks/useReviews";
+import { useNavigate } from "react-router-dom";
+import LeadModal from "../components/LeadModal";
 import ScrollReveal from "../components/ScrollReveal";
 import PricingSection from "../components/PricingSection";
 import { motion, AnimatePresence } from "motion/react";
@@ -79,26 +81,31 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
 
   const [footerName, setFooterName] = useState("");
   const [footerShop, setFooterShop] = useState("");
-  const [footerMobile, setFooterMobile] = useState("");
-  const [footerEmail, setFooterEmail] = useState("");
-  const [footerBusinessType, setFooterBusinessType] = useState("Retail Store");
   const [footerCity, setFooterCity] = useState("");
-  const [footerState, setFooterState] = useState("Gujarat");
-  const [footerRequirements, setFooterRequirements] = useState("");
+  const [footerRating, setFooterRating] = useState(5);
+  const [footerReview, setFooterReview] = useState("");
   const [footerErrors, setFooterErrors] = useState<Record<string, string>>({});
   const [isFooterSubmitting, setIsFooterSubmitting] = useState(false);
+  const [isReviewSubmitted, setIsReviewSubmitted] = useState(false);
+  const { reviews, loading } = useReviews();
+  const navigate = useNavigate();
+  const sliderReviews = reviews.slice(-5);
+  const safeActive = sliderReviews.length > 0 ? Math.min(activeTestimonial, sliderReviews.length - 1) : 0;
+
+  useEffect(() => {
+    if (sliderReviews.length <= 1) return;
+    const t = setInterval(() => setActiveTestimonial(a => (a + 1) % sliderReviews.length), 6000);
+    return () => clearInterval(t);
+  }, [sliderReviews.length]);
+
+  const goPrevTestimonial = () => setActiveTestimonial(a => sliderReviews.length > 0 ? (a - 1 + sliderReviews.length) % sliderReviews.length : 0);
+  const goNextTestimonial = () => setActiveTestimonial(a => sliderReviews.length > 0 ? (a + 1) % sliderReviews.length : 0);
 
   const validateFooterForm = () => {
     const newErrors: Record<string, string> = {};
-    if (!footerName.trim()) newErrors.fullName = "Full name is required";
+    if (!footerName.trim()) newErrors.fullName = "Your name is required";
     if (!footerShop.trim()) newErrors.businessName = "Business/Shop name is required";
-    const phoneRegex = /^[6-9]\d{9}$/;
-    if (!footerMobile.trim()) newErrors.mobileNumber = "Mobile number is required";
-    else if (!phoneRegex.test(footerMobile)) newErrors.mobileNumber = "Enter a valid 10-digit Indian mobile number";
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!footerEmail.trim()) newErrors.email = "Email address is required";
-    else if (!emailRegex.test(footerEmail)) newErrors.email = "Please enter a valid email address";
-    if (!footerCity.trim()) newErrors.city = "City is required";
+    if (!footerReview.trim()) newErrors.review = "Please write a short review";
     setFooterErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -109,9 +116,10 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
     setIsFooterSubmitting(true);
     const submissionLead: LeadDetails = {
       fullName: footerName,
-      businessName: footerRequirements ? `${footerShop} (${footerRequirements})` : footerShop,
-      mobileNumber: footerMobile, email: footerEmail,
-      businessType: footerBusinessType, city: footerCity, state: footerState,
+      businessName: footerShop,
+      mobileNumber: "", email: "",
+      businessType: "", city: footerCity, state: "",
+      rating: footerRating, review: footerReview.trim(),
       submittedAt: new Date().toISOString()
     };
     const webhookUrl = (import.meta as any).env.VITE_GOOGLE_SHEET_WEBHOOK_URL;
@@ -119,7 +127,12 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
       try { await fetch(webhookUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(submissionLead) }); }
       catch (webhookErr) { console.warn("Webhook POST failed:", webhookErr); }
     }
-    setTimeout(() => { setIsFooterSubmitting(false); setSubmittedLead(submissionLead); setCurrentView("thankyou"); }, 800);
+    setTimeout(() => {
+      setIsFooterSubmitting(false);
+      setFooterName(""); setFooterShop(""); setFooterCity("");
+      setFooterRating(5); setFooterReview(""); setFooterErrors({});
+      setIsReviewSubmitted(true);
+    }, 800);
   };
 
   useEffect(() => {
@@ -492,33 +505,80 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
               <p className="text-slate-500 mt-2 text-sm sm:text-base">Hear what real Indian business owners say about Vyaparix billing software.</p>
             </div>
           </ScrollReveal>
-          <div className="relative bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-3xl p-8 sm:p-12 shadow-sm">
-            <div className="flex gap-1 mb-6 text-amber-400">
-              {[...Array(TESTIMONIALS_DATA[activeTestimonial].rating)].map((_, i) => (<Star key={i} className="w-5 h-5 fill-current" />))}
-            </div>
-            <blockquote className="text-base sm:text-lg text-slate-700 italic font-sans leading-relaxed mb-8">"{TESTIMONIALS_DATA[activeTestimonial].text}"</blockquote>
-            <div className="flex items-center justify-between flex-wrap gap-4 pt-6 border-t border-slate-200/60">
-              <div className="flex items-center gap-4">
-                {TESTIMONIALS_DATA[activeTestimonial].avatar ? (
-                  <img src={TESTIMONIALS_DATA[activeTestimonial].avatar} alt={TESTIMONIALS_DATA[activeTestimonial].name} className="w-12 h-12 rounded-full object-cover border border-slate-200" />
-                ) : (
-                  <div className="w-12 h-12 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0">
-                    <img src={IMAGES.logo} alt="Vyaparix logo" className="w-7 h-7 object-contain" loading="lazy" />
+          {sliderReviews.length > 0 ? (
+            <>
+              <div className="relative">
+                <ScrollReveal direction="up" delay={0.1} duration={0.65}>
+                  <div className="relative bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-3xl p-8 sm:p-12 shadow-sm">
+                    <div className="flex gap-1 mb-6 text-amber-400">
+                      {[...Array(sliderReviews[safeActive].rating)].map((_, i) => (<Star key={i} className="w-5 h-5 fill-current" />))}
+                    </div>
+                    <blockquote className="text-base sm:text-lg text-slate-700 italic font-sans leading-relaxed mb-8">"{sliderReviews[safeActive].text}"</blockquote>
+                    <div className="flex items-center justify-between flex-wrap gap-4 pt-6 border-t border-slate-200/60">
+                      <div className="flex items-center gap-4">
+                        {sliderReviews[safeActive].avatar ? (
+                          <img src={sliderReviews[safeActive].avatar} alt={sliderReviews[safeActive].name} className="w-12 h-12 rounded-full object-cover border border-slate-200" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0">
+                            <img src={IMAGES.logo} alt="Vyaparix logo" className="w-7 h-7 object-contain" loading="lazy" />
+                          </div>
+                        )}
+                        <div>
+                          <h4 className="font-bold text-slate-800 text-sm font-display">{sliderReviews[safeActive].name}</h4>
+                          <p className="text-slate-400 text-xs">{sliderReviews[safeActive].role} — <span className="font-semibold text-indigo-600">{sliderReviews[safeActive].businessName}</span></p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[11px] font-mono text-slate-400 font-semibold">{safeActive + 1}/{sliderReviews.length}</span>
+                        <div className="flex gap-2 select-none">
+                          {sliderReviews.map((_, index) => (
+                            <button key={index} onClick={() => setActiveTestimonial(index)} aria-label={`Review ${index + 1}`}
+                              className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${safeActive === index ? "bg-indigo-600 w-6" : "bg-slate-200"}`} />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
+                </ScrollReveal>
+
+                <button onClick={goPrevTestimonial} aria-label="Previous review"
+                  className="absolute left-[-14px] sm:left-[-24px] top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-600 flex items-center justify-center transition-all cursor-pointer">
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button onClick={goNextTestimonial} aria-label="Next review"
+                  className="absolute right-[-14px] sm:right-[-24px] top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-600 flex items-center justify-center transition-all cursor-pointer">
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mt-10 text-center">
+                <button onClick={() => navigate("/reviews")}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:border-indigo-300 font-bold font-display text-sm transition-all cursor-pointer shadow-sm">
+                  <Quote className="w-4 h-4" /> View All Reviews ({reviews.length})
+                </button>
+              </div>
+            </>
+          ) : (
+            <ScrollReveal direction="up" delay={0.1} duration={0.65}>
+              <div className="relative bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-3xl p-10 sm:p-14 text-center shadow-sm">
+                {loading ? (
+                  <div className="text-slate-500 text-sm font-sans">
+                    <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                    Loading latest reviews...
+                  </div>
+                ) : (
+                  <>
+                    <Quote className="w-10 h-10 text-indigo-200 fill-current mx-auto mb-4" />
+                    <h3 className="text-xl font-black font-display text-slate-800">No Reviews Yet</h3>
+                    <p className="text-sm text-slate-500 mt-2 max-w-md mx-auto font-sans">Agar aap Vyaparix use karte hain, toh pehla review dekar dusre business owners ki madad karein.</p>
+                    <a href="#contact" className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold font-display text-sm transition-all cursor-pointer shadow-md shadow-indigo-100">
+                      <Star className="w-4 h-4 fill-current" /> Share Your Review
+                    </a>
+                  </>
                 )}
-                <div>
-                  <h4 className="font-bold text-slate-800 text-sm font-display">{TESTIMONIALS_DATA[activeTestimonial].name}</h4>
-                  <p className="text-slate-400 text-xs">{TESTIMONIALS_DATA[activeTestimonial].role} — <span className="font-semibold text-indigo-600">{TESTIMONIALS_DATA[activeTestimonial].businessName}</span></p>
-                </div>
               </div>
-              <div className="flex gap-2 select-none">
-                {TESTIMONIALS_DATA.map((_, index) => (
-                  <button key={index} onClick={() => setActiveTestimonial(index)}
-                    className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${activeTestimonial === index ? "bg-indigo-600 w-6" : "bg-slate-200"}`} />
-                ))}
-              </div>
-            </div>
-          </div>
+            </ScrollReveal>
+          )}
         </div>
       </section>
 
@@ -580,9 +640,9 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal direction="up" delay={0.05} duration={0.65}>
             <div className="text-center max-w-2xl mx-auto mb-14">
-              <span className="text-xs font-bold tracking-widest text-indigo-600 font-mono uppercase bg-indigo-50 px-3 py-1 rounded-full">GET IN TOUCH</span>
-              <h2 className="text-3xl sm:text-4xl font-black font-display text-slate-900 mt-3 tracking-tight">Contact Our Sales Team</h2>
-              <p className="text-slate-500 mt-2 text-sm sm:text-base">Fill the form and get your free trial link instantly on your email and WhatsApp.</p>
+              <span className="text-xs font-bold tracking-widest text-indigo-600 font-mono uppercase bg-indigo-50 px-3 py-1 rounded-full">RATE US</span>
+              <h2 className="text-3xl sm:text-4xl font-black font-display text-slate-900 mt-3 tracking-tight">Share Your Review</h2>
+              <p className="text-slate-500 mt-2 text-sm sm:text-base">Your feedback helps other businesses choose the right billing software. Approved reviews appear on our website.</p>
             </div>
           </ScrollReveal>
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
@@ -612,44 +672,54 @@ export default function HomeContent({ setIsLeadModalOpen, setDemoModalOpen, hand
             </ScrollReveal>
             <ScrollReveal direction="left" delay={0.18} duration={0.7} className="lg:col-span-3">
               <form onSubmit={handleFooterSubmit} className="bg-white/70 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-slate-200/60 shadow-sm space-y-5">
+                {isReviewSubmitted ? (
+                  <div className="text-center py-10">
+                    <div className="w-16 h-16 mx-auto bg-green-50 border border-green-200 rounded-full flex items-center justify-center mb-4">
+                      <Check className="w-8 h-8 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-black font-display text-slate-900">Thank You for Your Review!</h3>
+                    <p className="text-sm text-slate-500 mt-2 max-w-sm mx-auto">Aapka review submit ho gaya. Approval ke baad yeh humari website ke REAL REVIEWS section mein nazar aayega.</p>
+                    <button type="button" onClick={() => setIsReviewSubmitted(false)} className="mt-6 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold font-display transition-all cursor-pointer">
+                      Write Another Review
+                    </button>
+                  </div>
+                ) : (
+                  <>
                 <div className="text-center mb-2">
-                  <h3 className="text-xl font-black font-display text-slate-900">Get Your Free Trial Now</h3>
-                  <p className="text-xs text-slate-500 mt-1">Fill the details & download Vyaparix instantly.</p>
+                  <h3 className="text-xl font-black font-display text-slate-900">Share Your Review</h3>
+                  <p className="text-xs text-slate-500 mt-1">Rating aur review dena hai — bas 30 second.</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div><input type="text" placeholder="Full Name *" value={footerName} onChange={e => setFooterName(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.fullName && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.fullName}</p>}</div>
+                  <div><input type="text" placeholder="Your Name *" value={footerName} onChange={e => setFooterName(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.fullName && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.fullName}</p>}</div>
                   <div><input type="text" placeholder="Business / Shop Name *" value={footerShop} onChange={e => setFooterShop(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.businessName && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.businessName}</p>}</div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div><input type="tel" placeholder="Mobile Number *" maxLength={10} value={footerMobile} onChange={e => setFooterMobile(e.target.value.replace(/\D/g, ''))} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.mobileNumber && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.mobileNumber}</p>}</div>
-                  <div><input type="email" placeholder="Email Address *" value={footerEmail} onChange={e => setFooterEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.email && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.email}</p>}</div>
+                <div>
+                  <input type="text" placeholder="City (optional)" value={footerCity} onChange={e => setFooterCity(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <select value={footerBusinessType} onChange={e => setFooterBusinessType(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all">
-                      {BUSINESS_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div><input type="text" placeholder="City *" value={footerCity} onChange={e => setFooterCity(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />{footerErrors.city && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.city}</p>}</div>
-                    <div>
-                      <select value={footerState} onChange={e => setFooterState(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all">
-                        {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </div>
+                <div className="flex items-center justify-between flex-wrap gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <span className="text-sm font-semibold text-slate-700">Rate Vyaparix</span>
+                  <div className="flex gap-1">
+                    {[...Array(5)].map((_, i) => (
+                      <button key={i} type="button" onClick={() => setFooterRating(i + 1)} aria-label={`${i + 1} star`}
+                        className={`cursor-pointer transition-transform hover:scale-110 ${i < footerRating ? "text-amber-400" : "text-slate-300"}`}>
+                        <Star className="w-5 h-5 fill-current" />
+                      </button>
+                    ))}
                   </div>
                 </div>
                 <div>
-                  <textarea placeholder="Tell us about your business requirements (optional)" rows={3} value={footerRequirements} onChange={e => setFooterRequirements(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none" />
+                  <textarea placeholder="Write your review *" rows={3} value={footerReview} onChange={e => setFooterReview(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none" />{footerErrors.review && <p className="text-rose-500 text-[11px] mt-1">{footerErrors.review}</p>}
                 </div>
                 <button type="submit" disabled={isFooterSubmitting}
                   className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold font-display rounded-xl shadow-md shadow-indigo-100 hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
-                  {isFooterSubmitting ? <span>Saving...</span> : <><span>Submit Inquiry & Start Free Trial</span><ArrowRight className="w-4 h-4" /></>}
+                  {isFooterSubmitting ? <span>Saving...</span> : <><span>Submit Review</span><ArrowRight className="w-4 h-4" /></>}
                 </button>
                 <div className="flex items-center gap-2.5 text-xs text-slate-500 justify-center">
                   <Shield className="w-4 h-4 text-indigo-500" />
-                  <span>Your privacy is respected. No spam calls.</span>
+                  <span>Your privacy is respected. Approved reviews only appear publicly.</span>
                 </div>
+                  </>
+                )}
               </form>
             </ScrollReveal>
           </div>
