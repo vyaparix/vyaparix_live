@@ -1,20 +1,43 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Vyaparix
 
-# Run and deploy your AI Studio app
+> A modern business management and invoicing solution designed to simplify daily shop and business operations.
 
-This contains everything you need to run your app locally.
+## 📌 Overview
 
-View your app in AI Studio: https://ai.studio/apps/d9c86465-f66c-495b-bbad-d8f1a2d0d54a
+**Vyaparix** is a business management system designed for small and medium-sized businesses to manage their daily operations from a single application.
 
-## Run Locally
+It helps businesses manage products, inventory, purchases, suppliers, customers, invoices, GST, and marketing activities efficiently.
 
-**Prerequisites:**  Node.js
+## ✨ Features
 
+- 🧾 Professional Invoice Generation
+- 📦 Inventory Management
+- 🛒 Purchase Management
+- 👥 Customer Management
+- 🏢 Supplier / Vendor Management
+- 🔢 SKU & Barcode Support
+- 🧮 GST Management
+- 📄 A4 Invoice Printing
+- 💬 WhatsApp Invoice Sharing
+- ☁️ Google Drive Backup
+- 📢 Customer Marketing & Broadcast
+- 🔗 Invoice Sharing Links
+- 📊 Business Management Dashboard
+- 🔍 Product Search & Filtering
+- 💰 Purchase & Supplier Ledger
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 🧾 Invoice Features
+
+Vyaparix supports multiple invoice formats:
+
+- Portrait Invoice
+- Landscape Invoice
+- GST Invoice
+- Non-GST Invoice
+- A4 Printing
+- Amount in Words
+- HSN Code
+- Product Brand / Company
+- CGST / SGST / IGST
+- Multiple Items Per Page
+
